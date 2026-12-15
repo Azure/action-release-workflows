@@ -153,6 +153,41 @@ jobs:
 
 Verifies all commits in a PR are signed. Posts a comment listing unsigned commits if any are found.
 
+### Optional release check
+
+`release_js_project.yaml` can wait for a trusted test result between its existing
+prepare and publish jobs. Default callers are unchanged and need no extra permissions.
+To opt in after configuring the approved test integration:
+
+```yaml
+jobs:
+  release:
+    permissions:
+      actions: read
+      contents: write
+      checks: read
+    uses: Azure/action-release-workflows/.github/workflows/release_js_project.yaml@REVIEWED_COMMIT_SHA
+    with:
+      changelogPath: ./CHANGELOG.md
+      checkName: '1ES private-cluster release gate'
+      checkAppId: ${{ fromJSON(vars.PRIVATE_CLUSTER_GATE_APP_ID || '0') }}
+```
+
+The gate requires a stable release version, a named successful check from the
+configured App on the built commit, and an unchanged release branch. Missing,
+failed, cancelled, or newer pending results cannot publish. `checkTimeoutMinutes`
+defaults to 90 and accepts 1 to 120. Version and major tags target the tested commit;
+the opted-in major-tag update uses an expected-old-ref lease without deleting it first.
+
+The approved integration must authorize the preparation job, automatically queue
+ADO with a reviewed definition and the `releaseCandidateBranch`/`releaseCandidateCommit`,
+and report against the candidate SHA, not `Build.SourceVersion`. This workflow
+only waits; it does not queue ADO, grant Azure access, or recreate GitHub-issued
+federation. Enforce queue/connection controls outside candidate YAML and keep the
+current publisher until the complete integration is tested and ready to enable.
+
+Run offline tests with `python3 -B -m unittest discover -s tests -v`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for details on how to contribute, the release process, and the CLA requirement.

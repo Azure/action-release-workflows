@@ -7,10 +7,16 @@ on:
         required: true
         type: string
         description: The version of the release
+    outputs:
+      commit:
+        description: The final release commit containing the built artifacts
+        value: ${{ jobs.branch.outputs.commit }}
 
 jobs:
   branch:
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.candidate.outputs.commit }}
     env:
       BRANCH: releases/${{ inputs.version }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -49,9 +55,12 @@ jobs:
         run: npm run build
 
       - name: create branch
+        id: candidate
         run: |
           git checkout -b ${BRANCH}
           sed -i '/lib/d' ./.gitignore
           git add .
           git commit -m "build"
           git push origin ${BRANCH}
+          commit=$(git rev-parse HEAD)
+          echo "commit=${commit}" >> "$GITHUB_OUTPUT"
